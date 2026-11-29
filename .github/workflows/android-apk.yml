@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      EXPO_PUBLIC_PALLY_API_URL: ${{ inputs.api_url || vars.PALLY_API_URL || 'https://associations-maria-distant-called.trycloudflare.com' }}
+      EXPO_PUBLIC_PALLY_API_URL: ${{ inputs.api_url || vars.PALLY_API_URL || 'https://tea-crowd-indie-measurement.trycloudflare.com' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,6 +33,15 @@ jobs:
           java-version: 17
 
       - run: npm ci
+
+      - name: Bake EXPO_PUBLIC_PALLY_API_URL into Expo .env
+        run: |
+          if [ -n "$EXPO_PUBLIC_PALLY_API_URL" ]; then
+            printf 'EXPO_PUBLIC_PALLY_API_URL=%s\n' "$EXPO_PUBLIC_PALLY_API_URL" >> .env
+            echo "Baked helper URL into .env for Metro/Expo inline."
+          else
+            echo "No EXPO_PUBLIC_PALLY_API_URL; APK will use Settings / auto-detect."
+          fi
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
