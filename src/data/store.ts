@@ -11,6 +11,11 @@ export interface KeyValueStore {
 
 export type SpeechPace = 'slow' | 'normal';
 export type Preferences = {
+  /**
+   * True only after the user finishes name (+ optional emergency contact).
+   * Missing / undefined must be treated as false (not onboarded).
+   * Legacy welcome set this true without collecting a name — see needsOnboarding.
+   */
   onboarded: boolean;
   /** First name used in Home greeting. Empty until onboarding. */
   userName: string;
@@ -31,6 +36,45 @@ export const DEFAULT_PREFS: Preferences = {
   buttonSize: 'standard',
   trusted: [],
 };
+
+/**
+ * Profile onboarding is incomplete until we have a real name.
+ * Old builds marked `onboarded: true` on "Let's Get Started" alone — those users
+ * must see name + emergency contact again.
+ */
+export function needsOnboarding(prefs: Pick<Preferences, 'onboarded' | 'userName'>): boolean {
+  if (!prefs.onboarded) return true;
+  if (!prefs.userName.trim()) return true;
+  return false;
+}
+
+/** Emergency contact stored in trusted with this relation (onboarding + Settings). */
+export const EMERGENCY_RELATION = 'Emergency contact';
+
+export function getEmergencyContact(prefs: Pick<Preferences, 'trusted'>) {
+  return prefs.trusted.find((t) => t.relation === EMERGENCY_RELATION) ?? null;
+}
+
+/**
+ * Normalize prefs read from disk. Missing `onboarded` → false.
+ * One-time migration: onboarded without a name is forced back to not onboarded.
+ */
+export function normalizePrefs(raw: Partial<Preferences> | null | undefined): {
+  prefs: Preferences;
+  migrated: boolean;
+} {
+  const merged: Preferences = { ...DEFAULT_PREFS, ...(raw ?? {}) };
+  // Explicit: missing / non-boolean onboarded is not onboarded (welcome-seen alone is not enough).
+  if (typeof (raw as { onboarded?: unknown } | null | undefined)?.onboarded !== 'boolean') {
+    merged.onboarded = false;
+  }
+  let migrated = false;
+  if (merged.onboarded && !merged.userName.trim()) {
+    merged.onboarded = false;
+    migrated = true;
+  }
+  return { prefs: merged, migrated };
+}
 
 export type HistoryEntry = {
   id: string;
@@ -69,10 +113,15 @@ export function createStorage(kv: KeyValueStore) {
   return {
     async getPrefs(): Promise<Preferences> {
       const p = await readJson<Partial<Preferences>>(K.prefs);
-      return { ...DEFAULT_PREFS, ...(p ?? {}) };
+      const { prefs, migrated } = normalizePrefs(p);
+      // Persist the migration so subsequent loads stay consistent.
+      if (migrated) await writeJson(K.prefs, prefs);
+      return prefs;
     },
     async setPrefs(patch: Partial<Preferences>): Promise<Preferences> {
       const next = { ...(await this.getPrefs()), ...patch };
+      // Never mark fully onboarded without a name.
+      if (next.onboarded && !next.userName.trim()) next.onboarded = false;
       await writeJson(K.prefs, next);
       return next;
     },

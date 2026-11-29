@@ -5,18 +5,19 @@ import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
-  FadeInDown,
   useAnimatedStyle,
   useSharedValue,
-  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { motion, radius, shadow, type as typeScale } from '@/constants/theme';
+import { radius, shadow } from '@/constants/theme';
 import { AppText } from './app-text';
 import { Icon, type IconName } from './icon';
 import { PressableScale } from './pressable-scale';
 import { Waves } from './waves';
 import { useTheme } from '../use-theme';
+
+type TabKey = 'home' | 'history' | 'security' | 'settings';
 
 type Props = {
   title?: string;
@@ -28,16 +29,17 @@ type Props = {
   waves?: boolean;
   scroll?: boolean;
   footer?: React.ReactNode;
-  tabs?: 'home' | 'history' | 'settings';
-  /** Soft entrance for body content */
+  tabs?: TabKey;
+  /** Soft entrance — off by default on tab roots to avoid choppy remount flashes. */
   animate?: boolean;
 };
 
 export const mascot = require('../../../assets/images/mascot.png');
 
-const TABS: { key: NonNullable<Props['tabs']>; label: string; href: Href; icon: IconName; iconOn: IconName }[] = [
+const TABS: { key: TabKey; label: string; href: Href; icon: IconName; iconOn: IconName }[] = [
   { key: 'home', label: 'Home', href: '/home', icon: 'home-outline', iconOn: 'home' },
   { key: 'history', label: 'History', href: '/history', icon: 'time-outline', iconOn: 'time' },
+  { key: 'security', label: 'Security', href: '/safety', icon: 'shield-checkmark-outline', iconOn: 'shield-checkmark' },
   { key: 'settings', label: 'Settings', href: '/settings', icon: 'settings-outline', iconOn: 'settings' },
 ];
 
@@ -64,15 +66,27 @@ export function HeaderButton({
   );
 }
 
-function TabItem({ active, label, icon, iconOn, onPress }: { active: boolean; label: string; icon: IconName; iconOn: IconName; onPress: () => void }) {
+function TabItem({
+  active,
+  label,
+  icon,
+  iconOn,
+  onPress,
+}: {
+  active: boolean;
+  label: string;
+  icon: IconName;
+  iconOn: IconName;
+  onPress: () => void;
+}) {
   const { c } = useTheme();
   const progress = useSharedValue(active ? 1 : 0);
   useEffect(() => {
-    progress.value = withSpring(active ? 1 : 0, motion.spring);
+    progress.value = withTiming(active ? 1 : 0, { duration: 220, easing: Easing.out(Easing.cubic) });
   }, [active, progress]);
   const barStyle = useAnimatedStyle(() => ({
     opacity: progress.value,
-    transform: [{ scaleX: 0.4 + progress.value * 0.6 }, { translateY: (1 - progress.value) * 2 }],
+    transform: [{ scaleX: 0.35 + progress.value * 0.65 }],
   }));
   return (
     <PressableScale
@@ -82,7 +96,7 @@ function TabItem({ active, label, icon, iconOn, onPress }: { active: boolean; la
       onPress={onPress}
       scaleTo={0.96}
       style={styles.tab}>
-      <Icon name={active ? iconOn : icon} size={24} color={active ? c.teal : c.muted} />
+      <Icon name={active ? iconOn : icon} size={22} color={active ? c.teal : c.muted} />
       <AppText style={[styles.tabLabel, { color: active ? c.teal : c.muted, fontWeight: active ? '800' : '600' }]}>{label}</AppText>
       <Animated.View style={[styles.tabBar, { backgroundColor: c.teal }, barStyle]} />
     </PressableScale>
@@ -112,11 +126,11 @@ export function Screen({
   const bodyInner = (
     <View style={styles.content}>
       {shouldAnimate ? (
-        <Animated.View entering={FadeInDown.duration(300).easing(Easing.out(Easing.cubic))} style={{ gap: 16 }}>
+        <Animated.View entering={FadeIn.duration(220).easing(Easing.out(Easing.cubic))} style={{ gap: 18 }}>
           {children}
         </Animated.View>
       ) : (
-        <View style={{ gap: 16 }}>{children}</View>
+        <View style={{ gap: 18 }}>{children}</View>
       )}
     </View>
   );
@@ -159,9 +173,7 @@ export function Screen({
       <View style={{ flex: 1 }}>{body}</View>
       {footer}
       {tabs && (
-        <Animated.View
-          entering={FadeIn.duration(220)}
-          style={[styles.tabs, shadow.float, { backgroundColor: c.card, paddingBottom: Math.max(insets.bottom, 10) }]}>
+        <View style={[styles.tabs, shadow.float, { backgroundColor: c.card, paddingBottom: Math.max(insets.bottom, 10) }]}>
           {TABS.map((t) => (
             <TabItem
               key={t.key}
@@ -172,7 +184,7 @@ export function Screen({
               onPress={() => tabs !== t.key && router.replace(t.href)}
             />
           ))}
-        </Animated.View>
+        </View>
       )}
     </SafeAreaView>
   );
@@ -191,8 +203,8 @@ export function Mascot({ size = 120 }: { size?: number }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  scroll: { paddingBottom: 28, flexGrow: 1 },
-  content: { paddingHorizontal: 20, paddingTop: 8, gap: 16 },
+  scroll: { paddingBottom: 32, flexGrow: 1 },
+  content: { paddingHorizontal: 22, paddingTop: 10, gap: 18 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -219,11 +231,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    paddingTop: 10,
-    paddingBottom: 10,
+    paddingTop: 8,
+    paddingBottom: 8,
     marginTop: 2,
   },
-  tab: { flex: 1, alignItems: 'center', minHeight: 58, justifyContent: 'center', gap: 2, paddingBottom: 6 },
-  tabLabel: { fontSize: 13 },
-  tabBar: { position: 'absolute', bottom: 2, width: 36, height: 3.5, borderRadius: 2 },
+  tab: { flex: 1, alignItems: 'center', minHeight: 56, justifyContent: 'center', gap: 2, paddingBottom: 6 },
+  tabLabel: { fontSize: 11 },
+  tabBar: { position: 'absolute', bottom: 2, width: 28, height: 3, borderRadius: 2 },
 });

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { createStorage, DEFAULT_PREFS, MAX_HISTORY, type HistoryEntry, type KeyValueStore } from '@/data/store';
+import {
+  createStorage,
+  DEFAULT_PREFS,
+  MAX_HISTORY,
+  needsOnboarding,
+  normalizePrefs,
+  type HistoryEntry,
+  type KeyValueStore,
+} from '@/data/store';
 import { parseGuidance } from '@/ai/schema';
 import { startGuidance } from '@/guidance/engine';
 import { response, step } from './fixtures';
@@ -25,6 +33,31 @@ describe('local storage', () => {
     expect((await s.getPrefs()).userName).toBe('');
     await s.setPrefs({ onboarded: true, userName: 'Pat' });
     expect(await s.getPrefs()).toEqual({ ...DEFAULT_PREFS, onboarded: true, userName: 'Pat' });
+  });
+
+  it('migrates legacy onboarded-without-name back to not onboarded', async () => {
+    const kv = memory();
+    // Old welcome set onboarded:true with empty name.
+    kv.data.set('pally.prefs.v1', JSON.stringify({ onboarded: true, userName: '' }));
+    const s = createStorage(kv);
+    const prefs = await s.getPrefs();
+    expect(prefs.onboarded).toBe(false);
+    expect(needsOnboarding(prefs)).toBe(true);
+    // Migration persisted.
+    expect(JSON.parse(kv.data.get('pally.prefs.v1')!).onboarded).toBe(false);
+  });
+
+  it('treats missing onboarded as not onboarded', () => {
+    const { prefs } = normalizePrefs({ userName: 'Ada' } as Partial<typeof DEFAULT_PREFS>);
+    expect(prefs.onboarded).toBe(false);
+    expect(needsOnboarding(prefs)).toBe(true);
+  });
+
+  it('refuses to persist onboarded without a name', async () => {
+    const s = createStorage(memory());
+    const next = await s.setPrefs({ onboarded: true, userName: '  ' });
+    expect(next.onboarded).toBe(false);
+    expect(needsOnboarding(next)).toBe(true);
   });
 
   it('keeps newest history first, caps it, and redacts secrets', async () => {

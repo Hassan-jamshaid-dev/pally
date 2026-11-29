@@ -11,6 +11,7 @@ import { useTheme } from '@/presentation/use-theme';
 const ITEMS: { icon: IconName; label: string; href: Href }[] = [
   { icon: 'chatbubble-ellipses-outline', label: 'New Chat', href: '/ask' },
   { icon: 'time-outline', label: 'Conversation History', href: '/history' },
+  { icon: 'shield-checkmark-outline', label: 'Security Check', href: '/safety' },
   { icon: 'settings-outline', label: 'Settings', href: '/settings' },
   { icon: 'information-circle-outline', label: 'About Pally', href: '/about' },
 ];
@@ -30,7 +31,7 @@ export default function Menu() {
             <Text style={{ fontSize: 22, color: c.teal, fontWeight: '900' }}>?</Text>
           </View>
           <View style={[styles.glow, { backgroundColor: c.lightGreen }]} />
-          <Mascot size={156} />
+          <Mascot size={160} />
         </View>
         <Text style={[styles.h, { color: c.tealDark }]} accessibilityRole="header">
           What would you like{'\n'}help with?
@@ -76,28 +77,24 @@ export default function Menu() {
       </View>
 
       <View style={styles.foot}>
-        <View style={styles.footRow}>
-          <Icon name="sparkles" size={16} color={c.coral} />
-          <Icon name="heart" size={22} color={c.teal} />
-          <Icon name="sparkles" size={16} color={c.coral} />
-        </View>
-        <Text style={[styles.footText, { color: c.teal }]}>You're never alone with Pally</Text>
+        <Icon name="heart" size={24} color={c.teal} />
+        <Text style={[styles.footText, { color: c.teal }]}>You're never alone with Pally.</Text>
       </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 12 },
-  thinkWrap: { alignItems: 'center', justifyContent: 'center', height: 170 },
-  glow: { position: 'absolute', width: 150, height: 150, borderRadius: 75, opacity: 0.4 },
+  hero: { alignItems: 'center', gap: 14 },
+  thinkWrap: { alignItems: 'center', justifyContent: 'center', height: 176 },
+  glow: { position: 'absolute', width: 160, height: 160, borderRadius: 80, opacity: 0.4 },
   qBubble: {
     position: 'absolute',
     top: 8,
-    right: 8,
-    width: 42,
-    height: 42,
-    borderRadius: 21,
+    right: 4,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 2,
@@ -119,13 +116,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 70,
+    minHeight: 72,
     borderRadius: radius.pill,
     paddingHorizontal: 16,
   },
   itemIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   itemText: { fontSize: 19, fontWeight: '700', flex: 1 },
   foot: { alignItems: 'center', gap: 10, marginTop: 16, marginBottom: 48 },
-  footRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   footText: { fontSize: 17, fontWeight: '700', textAlign: 'center', lineHeight: 24 },
 });

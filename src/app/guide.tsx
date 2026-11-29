@@ -2,7 +2,7 @@ import { Redirect, useRouter } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInUp } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { AppText as Text } from '@/presentation/components/app-text';
 import { HeaderButton, Mascot, Screen, mascot } from '@/presentation/components/screen';
 import { useTheme } from '@/presentation/use-theme';
@@ -280,8 +280,8 @@ export default function Guide() {
   );
 
   return (
-    <Screen brand back onBack={leave} right={<HeaderButton icon="ellipsis-horizontal" label="Menu" onPress={() => router.push('/menu')} />} footer={footer}>
-      <Animated.View entering={FadeIn.duration(240)} style={styles.userRow}>
+    <Screen brand back onBack={leave} animate={false} right={<HeaderButton icon="ellipsis-horizontal" label="Menu" onPress={() => router.push('/menu')} />} footer={footer}>
+      <Animated.View entering={FadeIn.duration(220)} style={styles.userRow}>
         <View style={[styles.userBubble, shadow.soft, { backgroundColor: c.teal }]}>
           <Text style={styles.userText}>{session.question}</Text>
         </View>
@@ -290,14 +290,14 @@ export default function Guide() {
         </View>
       </Animated.View>
 
-      <Animated.View entering={FadeInUp.duration(280).delay(60)} style={styles.pallyRow}>
+      <View style={styles.pallyRow}>
         <Image source={mascot} style={styles.avatar} contentFit="contain" />
         <View style={[styles.pallyBubble, shadow.soft, { backgroundColor: c.card }]}>
           <Text style={[styles.pallyText, { color: c.text }]}>{pallyLine}</Text>
         </View>
-      </Animated.View>
+      </View>
 
-      <Animated.View entering={FadeInUp.duration(320).delay(100)} style={[styles.stepCard, shadow.card, { backgroundColor: c.card }]}>
+      <View style={[styles.stepCard, shadow.card, { backgroundColor: c.card }]}>
         <Text style={[styles.stepMeta, { color: c.tealMid }]} accessibilityLiveRegion="polite">
           Step {stepNo} of {total1}: {stepTitle}
         </Text>
@@ -325,7 +325,7 @@ export default function Guide() {
           <Chip icon="refresh" label="Repeat" onPress={actions.repeat} />
           <Chip icon="bulb-outline" label="Explain differently" onPress={() => actions.explain()} disabled={busy} />
         </View>
-      </Animated.View>
+      </View>
 
       <View style={styles.row}>
         <Chip icon="help-circle-outline" label={helpOpen ? 'Hide help' : "I don't see that"} onPress={() => setHelpOpen((o) => !o)} />

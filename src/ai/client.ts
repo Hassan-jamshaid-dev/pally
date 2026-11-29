@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { getDeviceInfo } from '@/android/device';
@@ -14,7 +15,7 @@ export class AiError extends Error {
 
 const FRIENDLY: Record<AiErrorKind, string> = {
   offline:
-    "Can't reach Pally's helper — is the computer running npm run dev? On a phone, set EXPO_PUBLIC_PALLY_API_URL to your computer's Wi‑Fi address (like http://192.168.1.10:8787).",
+    "Can't reach Pally's helper — is the computer running npm run dev? On a phone, open Settings and enter your computer's Wi‑Fi address (like http://192.168.1.10:8787).",
   timeout: 'That is taking longer than usual. Please try again in a moment.',
   not_configured:
     "Pally's helper service is not set up yet. Ask whoever installed Pally to add an OpenAI key on the computer, then restart npm run dev.",
@@ -24,6 +25,43 @@ const FRIENDLY: Record<AiErrorKind, string> = {
 };
 export const friendlyAiError = (e: unknown): string =>
   e instanceof AiError ? FRIENDLY[e.kind] : FRIENDLY.server;
+
+const HELPER_URL_KEY = 'pally.helperApiUrl.v1';
+/** In-memory cache of the Settings-saved helper URL (null = none saved). */
+let savedHelperUrl: string | null = null;
+
+function normalizeHelperUrl(raw?: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  return trimmed.replace(/\/$/, '');
+}
+
+/** Load the Settings-saved helper URL from AsyncStorage into memory. Call once at app start. */
+export async function loadHelperApiUrl(): Promise<string | null> {
+  try {
+    savedHelperUrl = normalizeHelperUrl(await AsyncStorage.getItem(HELPER_URL_KEY));
+  } catch {
+    savedHelperUrl = null;
+  }
+  return savedHelperUrl;
+}
+
+/** Persist a helper URL from Settings (or clear it). Takes effect immediately for new requests. */
+export async function setHelperApiUrl(url: string | null): Promise<string | null> {
+  const next = normalizeHelperUrl(url);
+  savedHelperUrl = next;
+  try {
+    if (next) await AsyncStorage.setItem(HELPER_URL_KEY, next);
+    else await AsyncStorage.removeItem(HELPER_URL_KEY);
+  } catch {
+    // Keep the in-memory value so this session still works.
+  }
+  return next;
+}
+
+export function getSavedHelperApiUrl(): string | null {
+  return savedHelperUrl;
+}
 
 function hostFromUri(uri?: string | null): string | null {
   if (!uri) return null;
@@ -36,9 +74,11 @@ function hostFromUri(uri?: string | null): string | null {
 
 /**
  * The proxy URL is public config, never a secret. The OpenAI key lives only on the server.
- * Resolution order: explicit env → Expo host (LAN) → Android emulator loopback → localhost.
+ * Resolution order: Settings (AsyncStorage) → explicit env → Expo host (LAN) → Android emulator → localhost.
  */
 export function getApiBaseUrl(): string {
+  if (savedHelperUrl) return savedHelperUrl;
+
   const explicit = process.env.EXPO_PUBLIC_PALLY_API_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, '');
 

@@ -59,7 +59,6 @@ export default function History() {
       {!ready ? null : history.length === 0 && !resumable ? (
         <View style={styles.empty}>
           <View style={[styles.emptyGlow, { backgroundColor: c.lightGreen }]} />
-          <View style={[styles.peachGlow, { backgroundColor: c.peachSoft }]} />
           <Mascot size={148} />
           <Text style={[styles.emptyTitle, { color: c.tealDark }]} accessibilityRole="header">
             Nothing here yet
@@ -120,19 +119,18 @@ const styles = StyleSheet.create({
   list: { gap: 14 },
   empty: { alignItems: 'center', gap: 14, paddingTop: 36, paddingHorizontal: 8 },
   emptyGlow: { position: 'absolute', top: 40, width: 170, height: 170, borderRadius: 85, opacity: 0.4 },
-  peachGlow: { position: 'absolute', top: 55, width: 120, height: 120, borderRadius: 60, opacity: 0.5 },
   emptyTitle: { fontSize: 28, fontWeight: '900' },
   emptyBody: { fontSize: 18, lineHeight: 26, color: colors.muted, textAlign: 'center', marginBottom: 8 },
   card: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 88,
+    minHeight: 92,
     borderRadius: radius.lg,
-    paddingVertical: 16,
+    paddingVertical: 18,
     paddingHorizontal: 16,
   },
-  bubble: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },
+  bubble: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 18, fontWeight: '700' },
   meta: { fontSize: 14, color: colors.muted, marginTop: 2 },
 });

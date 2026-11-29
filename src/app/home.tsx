@@ -1,7 +1,8 @@
-import { useRouter } from 'expo-router';
+import { Redirect, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
-import { colors, radius } from '@/constants/theme';
+import { colors, radius, shadow } from '@/constants/theme';
+import { needsOnboarding } from '@/data/store';
 import { AppText as Text } from '@/presentation/components/app-text';
 import { BigButton } from '@/presentation/components/big-button';
 import { Card } from '@/presentation/components/card';
@@ -31,6 +32,8 @@ export default function Home() {
   const name = prefs.userName.trim();
   const hello = name ? `Hello, ${name}!` : 'Hello!';
 
+  if (ready && needsOnboarding(prefs)) return <Redirect href="/" />;
+
   const footer = (
     <ChatBar
       value={speech.listening && speech.transcript ? speech.transcript : text}
@@ -52,8 +55,7 @@ export default function Home() {
         <Text style={[styles.sub, { color: c.muted }]}>Ask me anything about using your phone.</Text>
         <View style={styles.mascotWrap}>
           <View style={[styles.glow, { backgroundColor: c.lightGreen }]} />
-          <View style={[styles.peachGlow, { backgroundColor: c.peachSoft }]} />
-          <Mascot size={168} />
+          <Mascot size={176} />
         </View>
       </View>
 
@@ -82,7 +84,9 @@ export default function Home() {
 
       <Card style={styles.suggestCard}>
         <View style={styles.cardHead}>
-          <Icon name="sparkles" size={18} color={c.coral} />
+          <View style={[styles.plus, { backgroundColor: c.greenSoft }]}>
+            <Icon name="add" size={16} color={c.teal} />
+          </View>
           <Text style={[styles.cardTitle, { color: c.tealDark }]} accessibilityRole="header">
             Suggested Questions
           </Text>
@@ -93,9 +97,9 @@ export default function Home() {
             accessibilityLabel={s.question}
             onPress={() => ask(s.question)}
             scaleTo={0.985}
-            style={[styles.row, i > 0 && { borderTopWidth: 1, borderTopColor: c.greenSoft }]}>
-            <View style={[styles.rowIcon, { backgroundColor: c.greenSoft }]}>
-              <Icon name={s.icon} size={20} color={c.teal} />
+            style={[styles.row, i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: c.sageLight }]}>
+            <View style={[styles.rowIcon, shadow.soft, { backgroundColor: c.greenSoft }]}>
+              <Icon name={s.icon} size={22} color={c.teal} />
             </View>
             <Text style={[styles.rowText, { color: c.text }]}>{s.question}</Text>
             <Icon name="chevron-forward" size={22} color={c.teal} />
@@ -107,28 +111,28 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 6, paddingTop: 2 },
-  hello: { fontSize: 34, fontWeight: '900', textAlign: 'center', lineHeight: 40, letterSpacing: -0.5 },
+  hero: { alignItems: 'center', gap: 8, paddingTop: 4 },
+  hello: { fontSize: 34, fontWeight: '900', textAlign: 'center', lineHeight: 42, letterSpacing: -0.5 },
   sub: { fontSize: 17, lineHeight: 24, textAlign: 'center', paddingHorizontal: 12 },
-  mascotWrap: { alignItems: 'center', justifyContent: 'center', marginTop: 2, marginBottom: 2, height: 168 },
-  glow: { position: 'absolute', width: 168, height: 168, borderRadius: 84, opacity: 0.4 },
-  peachGlow: { position: 'absolute', width: 128, height: 128, borderRadius: 64, opacity: 0.55, top: 8 },
+  mascotWrap: { alignItems: 'center', justifyContent: 'center', marginTop: 4, marginBottom: 4, height: 176 },
+  glow: { position: 'absolute', width: 176, height: 176, borderRadius: 88, opacity: 0.35 },
   noticeText: { fontSize: 19, lineHeight: 28, color: colors.text },
-  suggestCard: { padding: 6, paddingTop: 12, marginBottom: 4 },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingBottom: 4 },
-  cardTitle: { fontSize: 17, fontWeight: '800' },
+  suggestCard: { padding: 8, paddingTop: 14, marginBottom: 8 },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingBottom: 6 },
+  plus: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  cardTitle: { fontSize: 18, fontWeight: '800' },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    minHeight: 62,
+    minHeight: 68,
     paddingHorizontal: 12,
     borderRadius: radius.md,
   },
   rowIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
+    width: 44,
+    height: 44,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
   },

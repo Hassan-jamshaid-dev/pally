@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
-import { askPally } from '@/ai/client';
+import { askPally, loadHelperApiUrl } from '@/ai/client';
 import type { GuidanceRequest } from '@/ai/schema';
 import { DEFAULT_PREFS, storage, type HistoryEntry, type InProgress, type Preferences } from '@/data';
 import { currentStep, guidanceReducer, startGuidance, type GuidanceAction, type GuidanceState } from '@/guidance/engine';
@@ -49,13 +49,15 @@ export function PallyProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let alive = true;
-    Promise.all([storage.getPrefs(), storage.getHistory(), storage.getInProgress()]).then(([p, h, r]) => {
-      if (!alive) return;
-      setPrefs(p);
-      setHistory(h);
-      setResumable(r);
-      setReady(true);
-    });
+    Promise.all([loadHelperApiUrl(), storage.getPrefs(), storage.getHistory(), storage.getInProgress()]).then(
+      ([, p, h, r]) => {
+        if (!alive) return;
+        setPrefs(p);
+        setHistory(h);
+        setResumable(r);
+        setReady(true);
+      },
+    );
     return () => {
       alive = false;
     };

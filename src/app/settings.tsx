@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Linking, StyleSheet, Switch, TextInput, View } from 'react-native';
-import { getApiBaseUrl, pingHelper } from '@/ai/client';
+import { getApiBaseUrl, getSavedHelperApiUrl, pingHelper, setHelperApiUrl } from '@/ai/client';
 import { describeDevice, oemNote } from '@/android/deviceInfo';
 import { getDeviceInfo, openSettingsScreen } from '@/android/device';
 import { colors, radius } from '@/constants/theme';
+import { EMERGENCY_RELATION, getEmergencyContact } from '@/data/store';
 import { AppText as Text } from '@/presentation/components/app-text';
 import { BigButton } from '@/presentation/components/big-button';
 import { Card } from '@/presentation/components/card';
@@ -41,8 +42,17 @@ export default function Settings() {
   const { c, contrast } = useTheme();
   const { prefs, updatePrefs, clearHistory, history } = usePally();
   const [confirmClear, setConfirmClear] = useState(false);
+  const [confirmReplay, setConfirmReplay] = useState(false);
   const [name, setName] = useState(prefs.userName);
+  const emergency = getEmergencyContact(prefs);
+  const [emName, setEmName] = useState(emergency?.name ?? '');
+  const [emPhone, setEmPhone] = useState(emergency?.phone ?? '');
+  const [helperUrl, setHelperUrl] = useState(getSavedHelperApiUrl() ?? '');
+  const [helperSavedNote, setHelperSavedNote] = useState<string | null>(null);
   const [helperStatus, setHelperStatus] = useState<'checking' | 'ok' | 'down' | 'unconfigured'>('checking');
+  const [helperBase, setHelperBase] = useState(getApiBaseUrl());
+  const [testing, setTesting] = useState(false);
+  const [savingHelper, setSavingHelper] = useState(false);
   const device = getDeviceInfo();
   const note = oemNote(device);
   const sttOk = isSttSupported();
@@ -52,25 +62,95 @@ export default function Settings() {
   }, [prefs.userName]);
 
   useEffect(() => {
+    const e = getEmergencyContact(prefs);
+    setEmName(e?.name ?? '');
+    setEmPhone(e?.phone ?? '');
+  }, [prefs.trusted]);
+
+  const refreshHelperStatus = useCallback(async () => {
+    setHelperStatus('checking');
+    setHelperBase(getApiBaseUrl());
+    const r = await pingHelper();
+    setHelperBase(r.base);
+    if (!r.ok) setHelperStatus('down');
+    else if (!r.configured) setHelperStatus('unconfigured');
+    else setHelperStatus('ok');
+    return r;
+  }, []);
+
+  useEffect(() => {
     let alive = true;
-    pingHelper().then((r) => {
+    refreshHelperStatus().then(() => {
       if (!alive) return;
-      if (!r.ok) setHelperStatus('down');
-      else if (!r.configured) setHelperStatus('unconfigured');
-      else setHelperStatus('ok');
     });
     return () => {
       alive = false;
     };
-  }, []);
+  }, [refreshHelperStatus]);
 
-  const saveName = () => updatePrefs({ userName: name.trim() });
+  const saveName = () => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    updatePrefs({ userName: trimmed });
+  };
+
+  const saveEmergency = () => {
+    const n = emName.trim();
+    const rest = prefs.trusted.filter((t) => t.relation !== EMERGENCY_RELATION);
+    if (!n) {
+      updatePrefs({ trusted: rest });
+      return;
+    }
+    updatePrefs({
+      trusted: [
+        {
+          id: emergency?.id ?? `emergency_${Date.now()}`,
+          name: n,
+          phone: emPhone.trim(),
+          relation: EMERGENCY_RELATION,
+        },
+        ...rest,
+      ],
+    });
+  };
+
+  const replayOnboarding = async () => {
+    await updatePrefs({ onboarded: false, userName: '' });
+    setConfirmReplay(false);
+    router.replace('/');
+  };
+
+  const saveHelperUrl = async () => {
+    setSavingHelper(true);
+    setHelperSavedNote(null);
+    try {
+      const saved = await setHelperApiUrl(helperUrl);
+      setHelperUrl(saved ?? '');
+      setHelperSavedNote(saved ? 'Saved on this phone.' : 'Cleared. Pally will try to find the helper automatically.');
+      await refreshHelperStatus();
+    } finally {
+      setSavingHelper(false);
+    }
+  };
+
+  const testHelper = async () => {
+    setTesting(true);
+    setHelperSavedNote(null);
+    try {
+      // Use whatever is typed (even before Save) so Test feels immediate.
+      const typed = helperUrl.trim();
+      if (typed) await setHelperApiUrl(typed);
+      await refreshHelperStatus();
+    } finally {
+      setTesting(false);
+    }
+  };
 
   return (
     <Screen title="Settings" back tabs="settings">
       <Card>
         <Text style={[styles.heading, { color: c.teal }]} accessibilityRole="header">
-          About you
+          Edit my name
         </Text>
         <Text style={styles.label}>Your name</Text>
         <TextInput
@@ -80,23 +160,54 @@ export default function Settings() {
           onSubmitEditing={saveName}
           placeholder="First name"
           placeholderTextColor={colors.muted}
-          accessibilityLabel="Your name"
+          accessibilityLabel="Edit my name"
           style={[styles.input, { backgroundColor: c.greenSoft, color: c.text, borderColor: contrast ? '#000' : 'transparent', borderWidth: contrast ? 2 : 0 }]}
         />
         <Text style={styles.small}>Pally greets you by name on Home. Saved only on this phone.</Text>
-        <BigButton
-          label="Emergency / trusted people"
-          variant="secondary"
-          onPress={() => router.push('/trusted')}
-        />
       </Card>
 
       <Card>
         <Text style={[styles.heading, { color: c.teal }]} accessibilityRole="header">
-          Safety and help
+          Edit emergency contact
         </Text>
-        <BigButton label="Check something suspicious" variant="secondary" onPress={() => router.push('/safety')} />
+        <Text style={styles.label}>Their name</Text>
+        <TextInput
+          value={emName}
+          onChangeText={setEmName}
+          onBlur={saveEmergency}
+          placeholder="Someone you trust"
+          placeholderTextColor={colors.muted}
+          accessibilityLabel="Emergency contact name"
+          style={[styles.input, { backgroundColor: c.greenSoft, color: c.text, borderColor: contrast ? '#000' : 'transparent', borderWidth: contrast ? 2 : 0 }]}
+        />
+        <Text style={styles.label}>Their phone</Text>
+        <TextInput
+          value={emPhone}
+          onChangeText={setEmPhone}
+          onBlur={saveEmergency}
+          placeholder="Phone number"
+          keyboardType="phone-pad"
+          placeholderTextColor={colors.muted}
+          accessibilityLabel="Emergency contact phone"
+          style={[styles.input, { backgroundColor: c.greenSoft, color: c.text, borderColor: contrast ? '#000' : 'transparent', borderWidth: contrast ? 2 : 0 }]}
+        />
+        <BigButton label="More trusted people" variant="secondary" onPress={() => router.push('/trusted')} />
+      </Card>
+
+      <Card>
+        <Text style={[styles.heading, { color: c.teal }]} accessibilityRole="header">
+          Help
+        </Text>
         <BigButton label="About Pally" variant="secondary" onPress={() => router.push('/about')} />
+        {confirmReplay ? (
+          <Notice tone="warn" title="Replay introduction?">
+            <Text style={styles.small}>This clears your name so the welcome screens show again. Emergency contacts stay unless you remove them.</Text>
+            <BigButton label="Yes, show introduction" variant="danger" onPress={replayOnboarding} />
+            <BigButton label="Cancel" variant="secondary" onPress={() => setConfirmReplay(false)} />
+          </Notice>
+        ) : (
+          <BigButton label="Replay introduction (for testing)" variant="secondary" onPress={() => setConfirmReplay(true)} />
+        )}
       </Card>
 
       <Card>
@@ -142,6 +253,9 @@ export default function Settings() {
         <Text style={[styles.heading, { color: c.teal }]} accessibilityRole="header">
           Helper connection
         </Text>
+        <Text style={styles.small}>
+          Your phone needs the computer’s helper address so Pally can answer. Ask whoever set up Pally for it — it looks like http://192.168.1.10:8787.
+        </Text>
         <View style={styles.statusRow}>
           <Icon
             name={helperStatus === 'ok' ? 'checkmark-circle' : helperStatus === 'checking' ? 'hourglass-outline' : 'alert-circle'}
@@ -150,15 +264,50 @@ export default function Settings() {
           />
           <Text style={styles.body}>
             {helperStatus === 'checking'
-              ? 'Checking…'
+              ? 'Checking connection…'
               : helperStatus === 'ok'
-                ? 'Connected to Pally’s helper'
+                ? 'Connected — Pally can answer questions'
                 : helperStatus === 'unconfigured'
-                  ? 'Helper is running but OpenAI key is missing'
-                  : "Can't reach Pally’s helper — is the computer running npm run dev?"}
+                  ? 'Reached the computer, but the helper key is missing there'
+                  : "Can't reach the computer yet. Check the address, Wi‑Fi, and that the computer is running the helper."}
           </Text>
         </View>
-        <Text style={styles.small}>Address: {getApiBaseUrl()}</Text>
+        <Text style={styles.label}>Computer helper address</Text>
+        <TextInput
+          value={helperUrl}
+          onChangeText={(t) => {
+            setHelperUrl(t);
+            setHelperSavedNote(null);
+          }}
+          placeholder="http://192.168.1.10:8787"
+          placeholderTextColor={colors.muted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="url"
+          accessibilityLabel="Computer helper address"
+          style={[styles.input, { backgroundColor: c.greenSoft, color: c.text, borderColor: contrast ? '#000' : 'transparent', borderWidth: contrast ? 2 : 0 }]}
+        />
+        <Text style={styles.small}>Using now: {helperBase}</Text>
+        {helperSavedNote ? <Text style={styles.small}>{helperSavedNote}</Text> : null}
+        <BigButton label={savingHelper ? 'Saving…' : 'Save address'} variant="primary" disabled={savingHelper} onPress={saveHelperUrl} />
+        <BigButton
+          label={testing ? 'Testing…' : 'Test connection'}
+          variant="secondary"
+          disabled={testing || helperStatus === 'checking'}
+          onPress={testHelper}
+        />
+        {getSavedHelperApiUrl() ? (
+          <BigButton
+            label="Clear saved address"
+            variant="secondary"
+            onPress={async () => {
+              setHelperUrl('');
+              await setHelperApiUrl(null);
+              setHelperSavedNote('Cleared. Pally will try to find the helper automatically.');
+              await refreshHelperStatus();
+            }}
+          />
+        ) : null}
       </Card>
 
       <Card>
