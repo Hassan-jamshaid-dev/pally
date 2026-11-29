@@ -13,6 +13,7 @@ import { BigButton } from '@/presentation/components/big-button';
 import { ChatBar } from '@/presentation/components/chat-bar';
 import { Notice } from '@/presentation/components/notice';
 import { HelpPanel } from '@/presentation/help-panel';
+import { TrustedOffer } from '@/presentation/trusted-offer';
 import { usePally } from '@/presentation/pally-context';
 import { SCAM_TIP } from '@/safety/rules';
 import { speak, stopSpeaking } from '@/voice/tts';
@@ -28,6 +29,7 @@ export default function Guide() {
   const [error, setError] = useState<string | null>(null);
   const [followUp, setFollowUp] = useState('');
   const [heardNote, setHeardNote] = useState<string | null>(null);
+  const [clarifyTries, setClarifyTries] = useState(0);
 
   const g = session?.guidance;
   const step = g ? currentStep(g) : null;
@@ -54,9 +56,11 @@ export default function Guide() {
       stopSpeaking();
       try {
         await clarify(reason);
+        setClarifyTries((n) => n + 1);
         setHelpOpen(false);
       } catch (e) {
         setError(friendlyAiError(e));
+        setClarifyTries((n) => n + 1);
       } finally {
         setBusy(false);
       }
@@ -291,6 +295,11 @@ export default function Guide() {
           onWrong={() => actions.explain('wrong_answer')}
           onClose={() => setHelpOpen(false)}
         />
+      )}
+      {!helpOpen && clarifyTries >= 2 && (
+        <Notice title="Still stuck?" tone="info">
+          <TrustedOffer />
+        </Notice>
       )}
     </Screen>
   );

@@ -9,7 +9,7 @@ export function Notice({ title, children, tone = 'info' }: { title?: string; chi
   const { c, contrast } = useTheme();
   const tones: Record<Tone, { bg: string; border: string }> = {
     info: { bg: c.card, border: c.sage },
-    warn: { bg: '#FFF1E8', border: c.coral },
+    warn: { bg: '#FFF6D6', border: c.yellow },
     danger: { bg: '#FDE3DC', border: c.coralDark },
     good: { bg: c.greenSoft, border: c.sageDeep },
   };

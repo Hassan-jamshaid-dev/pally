@@ -61,7 +61,7 @@ export function MicButton({ state, onPress, compact, hideLabel, size: sizeProp }
   return (
     <View style={styles.wrap}>
       <View style={{ width: small ? size : size + 40, height: small ? size : size + 40, alignItems: 'center', justifyContent: 'center' }}>
-        {!small && <View style={{ position: 'absolute', width: size + 36, height: size + 36, borderRadius: (size + 36) / 2, backgroundColor: colors.peach, opacity: 0.55 }} />}
+        {!small && <View style={{ position: 'absolute', width: size + 36, height: size + 36, borderRadius: (size + 36) / 2, backgroundColor: colors.lightGreen, opacity: 0.55 }} />}
         <Animated.View style={[styles.ring, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, opacity, transform: [{ scale }] }]} />
         <Pressable
           accessibilityRole="button"

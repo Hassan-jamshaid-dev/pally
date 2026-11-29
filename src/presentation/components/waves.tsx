@@ -1,13 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 import { colors } from '@/constants/theme';
 
-/** Soft peach and sage hills along the bottom, like the design mocks. */
+/** Soft light-green hills along the bottom, matching the logo glow. */
 export function Waves() {
   return (
     <View pointerEvents="none" style={styles.wrap} importantForAccessibility="no-hide-descendants">
-      <View style={[styles.hill, { backgroundColor: colors.peach, left: -160, width: 520, height: 520, bottom: -400, opacity: 0.8 }]} />
+      <View style={[styles.hill, { backgroundColor: colors.peachSoft, left: -160, width: 520, height: 520, bottom: -400, opacity: 0.7 }]} />
       <View style={[styles.hill, { backgroundColor: colors.sage, right: -200, width: 640, height: 600, bottom: -500, opacity: 0.75 }]} />
-      <View style={[styles.hill, { backgroundColor: colors.sageDeep, left: -100, width: 560, height: 420, bottom: -370, opacity: 0.55 }]} />
+      <View style={[styles.hill, { backgroundColor: colors.lightGreen, left: -100, width: 560, height: 420, bottom: -370, opacity: 0.5 }]} />
     </View>
   );
 }

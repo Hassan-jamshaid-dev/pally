@@ -43,8 +43,11 @@ export default function Home() {
     <Screen brand right={<HeaderButton glyph="⚙" label="Settings" onPress={() => router.push('/settings')} />} tabs="home" footer={footer}>
       <View style={styles.hero}>
         <Text style={[styles.hello, { color: c.tealDark }]} accessibilityRole="header">Hello!{'\n'}How can I help?</Text>
+        <View style={[styles.smile, { backgroundColor: c.yellow }]} />
         <Text style={styles.sub}>Ask me anything about using your phone.</Text>
-        <Mascot size={190} />
+        <View style={[styles.glow, { backgroundColor: c.lightGreen }]}>
+          <Mascot size={190} />
+        </View>
       </View>
 
       {speech.notice && (
@@ -89,6 +92,8 @@ function Row({ glyph, label, onPress }: { glyph: string; label: string; onPress:
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: 6 },
   hello: { fontSize: 36, fontWeight: '900', textAlign: 'center', lineHeight: 42 },
+  smile: { height: 6, width: 72, borderRadius: 3 },
+  glow: { borderRadius: 999, padding: 10 },
   sub: { fontSize: 19, lineHeight: 26, color: colors.text, textAlign: 'center' },
   noticeText: { fontSize: 19, lineHeight: 28, color: colors.text },
   card: { borderRadius: 28, padding: 8, elevation: 3, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8 },

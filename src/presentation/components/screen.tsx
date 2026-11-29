@@ -57,8 +57,11 @@ export function Screen({ title, brand, back, onBack, right, children, waves = tr
           {back ? <HeaderButton glyph="←" label="Go back" onPress={goBack} /> : <View style={styles.hbtn} />}
           {brand ? (
             <View style={styles.brand} accessibilityRole="header" accessibilityLabel="Pally">
-              <Image source={mascot} style={styles.logo} contentFit="contain" />
-              <AppText style={[styles.brandName, { color: c.teal }]}>Pally</AppText>
+              <Image source={mascot} style={styles.logo} contentFit="contain" accessibilityLabel="Pally the friendly helper robot" />
+              <View style={styles.brandWord}>
+                <AppText style={[styles.brandName, { color: c.tealDark }]}>Pally</AppText>
+                <View style={[styles.brandSmile, { backgroundColor: c.yellow }]} />
+              </View>
             </View>
           ) : (
             <AppText accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: c.tealDark }]}>{title}</AppText>
@@ -98,7 +101,9 @@ const styles = StyleSheet.create({
   hglyph: { fontSize: 26, fontWeight: '800' },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   logo: { width: 48, height: 48, borderRadius: 12 },
+  brandWord: { alignItems: 'center' },
   brandName: { fontSize: 30, fontWeight: '900' },
+  brandSmile: { height: 5, width: 52, borderRadius: 3, marginTop: -2 },
   title: { fontSize: 24, fontWeight: '800', flexShrink: 1, textAlign: 'center' },
   tabs: { flexDirection: 'row', borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingVertical: 6, elevation: 10, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 8 },
   tab: { flex: 1, alignItems: 'center', minHeight: 64, justifyContent: 'center' },

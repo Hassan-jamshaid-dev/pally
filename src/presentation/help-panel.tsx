@@ -10,6 +10,7 @@ import type { SpeechPace } from '@/data';
 import { SCAM_TIP } from '@/safety/rules';
 import { BigButton } from './components/big-button';
 import { Notice } from './components/notice';
+import { TrustedOffer } from './trusted-offer';
 
 type Props = {
   step: GuidanceStep;
@@ -21,7 +22,7 @@ type Props = {
   onClose: () => void;
 };
 
-/** Everything under "Help": opens Settings (with confirmation), re-explain, pace, scam tip. */
+/** Everything under "Help": opens Settings (with confirmation), trusted call (consent), re-explain, pace, scam tip. */
 export function HelpPanel({ step, pace, busy, onTogglePace, onNotFound, onWrong, onClose }: Props) {
   const device = useMemo(getDeviceInfo, []);
   const intent = resolveIntent(step.androidHint.intentAction);
@@ -53,6 +54,8 @@ export function HelpPanel({ step, pace, busy, onTogglePace, onNotFound, onWrong,
       <BigButton label="I don't see that button" variant="secondary" disabled={busy} onPress={onNotFound} />
       <BigButton label="That doesn't look right" variant="secondary" disabled={busy} onPress={onWrong} />
       <BigButton label={pace === 'slow' ? 'Use normal voice speed' : 'Use slower voice'} variant="secondary" onPress={onTogglePace} />
+
+      <TrustedOffer compact />
 
       {step.androidHint.settingsPathHint ? <Text style={styles.text}>Where to look: {step.androidHint.settingsPathHint}</Text> : null}
       {note ? <Text style={styles.small}>{describeDevice(device)}. {note}</Text> : null}

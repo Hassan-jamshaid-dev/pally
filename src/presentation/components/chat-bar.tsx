@@ -27,7 +27,7 @@ export function ChatBar({ value, onChangeText, onSubmit, placeholder, micState, 
         placeholderTextColor={colors.muted}
         accessibilityLabel={accessibilityLabel}
         maxLength={600}
-        style={[styles.input, { backgroundColor: c.card, color: c.text, borderColor: contrast ? '#000' : c.peach }]}
+        style={[styles.input, { backgroundColor: c.card, color: c.text, borderColor: contrast ? '#000' : c.sage }]}
       />
       <MicButton size={68} hideLabel state={micState} onPress={onMic} />
     </View>

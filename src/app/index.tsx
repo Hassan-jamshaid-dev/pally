@@ -27,8 +27,13 @@ export default function Welcome() {
   return (
     <Screen>
       <View style={styles.top}>
-        <Mascot size={150} />
-        <Text style={styles.title} accessibilityRole="header">Hello! I'm Pally.</Text>
+        <View style={styles.glow}>
+          <Mascot size={150} />
+        </View>
+        <View style={styles.word}>
+          <Text style={styles.title} accessibilityRole="header">Hello! I'm Pally.</Text>
+          <View style={styles.smile} />
+        </View>
         <Text style={styles.body}>I'm here to help you use your phone, one step at a time.</Text>
       </View>
       <View style={styles.card}>
@@ -59,7 +64,10 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   top: { alignItems: 'center', gap: 8 },
-  title: { fontSize: 34, fontWeight: '900', color: colors.teal, textAlign: 'center' },
+  glow: { backgroundColor: colors.lightGreen, borderRadius: 999, padding: 12 },
+  word: { alignItems: 'center' },
+  title: { fontSize: 34, fontWeight: '900', color: colors.tealDark, textAlign: 'center' },
+  smile: { height: 6, width: 88, borderRadius: 3, backgroundColor: colors.yellow, marginTop: 2 },
   body: { fontSize: 20, lineHeight: 28, color: colors.text, textAlign: 'center' },
   card: { backgroundColor: colors.card, borderRadius: 24, padding: 16, gap: 10 },
   row: { flexDirection: 'row', gap: 10, alignItems: 'center' },
