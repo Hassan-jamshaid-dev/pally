@@ -1,7 +1,18 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  cancelAnimation,
+  useAnimatedStyle,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { colors, shadow } from '@/constants/theme';
+import { Icon } from './icon';
 import { AppText as Text } from './app-text';
-import { colors } from '@/constants/theme';
+import { PressableScale } from './pressable-scale';
 
 export type MicState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
@@ -12,74 +23,104 @@ const LABEL: Record<MicState, string> = {
   speaking: 'Pally is talking. Tap to stop',
 };
 
-type Props = {
-  state: MicState;
-  onPress: () => void;
-  /** compact keeps the same fixed spot at the bottom of the guidance screen */
-  compact?: boolean;
-  /** Hide the text label under the button (e.g. when the screen shows its own status). */
-  hideLabel?: boolean;
-  /** Explicit diameter (e.g. 64 for the input bar). Small sizes drop the halo and thick border. */
-  size?: number;
-};
-
 const BG: Record<MicState, string> = {
   idle: colors.teal,
   listening: colors.coral,
-  thinking: colors.teal,
-  speaking: colors.green,
+  thinking: colors.tealMid,
+  speaking: colors.sageDeep,
+};
+
+type Props = {
+  state: MicState;
+  onPress: () => void;
+  compact?: boolean;
+  hideLabel?: boolean;
+  size?: number;
 };
 
 export function MicButton({ state, onPress, compact, hideLabel, size: sizeProp }: Props) {
-  const pulse = useRef(new Animated.Value(0)).current;
   const size = sizeProp ?? (compact ? 112 : 200);
   const small = size < 100;
-  const iconScale = size * 0.0049;
+  const pulse = useSharedValue(0);
 
   useEffect(() => {
+    cancelAnimation(pulse);
     if (state === 'idle') {
-      pulse.setValue(0);
+      pulse.value = withTiming(0, { duration: 280 });
       return;
     }
-    const d = state === 'listening' ? 1200 : 1800;
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: d, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: d, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
-      ]),
+    // Gentle breathing pulse — no janky Animated.loop
+    const up = state === 'listening' ? 900 : 1400;
+    const down = state === 'listening' ? 1100 : 1600;
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(1, { duration: up, easing: Easing.inOut(Easing.quad) }),
+        withTiming(0, { duration: down, easing: Easing.inOut(Easing.quad) }),
+      ),
+      -1,
+      false,
     );
-    loop.start();
-    return () => loop.stop();
   }, [state, pulse]);
 
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.18] });
-  const opacity = pulse.interpolate({ inputRange: [0, 1], outputRange: [0.5, 0.15] });
+  const ringStyle = useAnimatedStyle(() => ({
+    opacity: 0.12 + pulse.value * 0.32,
+    transform: [{ scale: 1 + pulse.value * (state === 'listening' ? 0.22 : 0.14) }],
+  }));
+
+  const haloStyle = useAnimatedStyle(() => ({
+    opacity: 0.35 + pulse.value * 0.2,
+    transform: [{ scale: 1 + pulse.value * 0.06 }],
+  }));
+
   const bg = BG[state];
-  const dark = state === 'listening' || state === 'speaking';
-  const glyph = dark ? colors.tealDark : colors.white;
+  const iconColor = state === 'listening' || state === 'speaking' ? colors.tealDark : colors.white;
 
   return (
     <View style={styles.wrap}>
-      <View style={{ width: small ? size : size + 40, height: small ? size : size + 40, alignItems: 'center', justifyContent: 'center' }}>
-        {!small && <View style={{ position: 'absolute', width: size + 36, height: size + 36, borderRadius: (size + 36) / 2, backgroundColor: colors.lightGreen, opacity: 0.55 }} />}
-        <Animated.View style={[styles.ring, { width: size, height: size, borderRadius: size / 2, backgroundColor: bg, opacity, transform: [{ scale }] }]} />
-        <Pressable
-          accessibilityRole="button"
+      <View style={{ width: small ? size : size + 36, height: small ? size : size + 36, alignItems: 'center', justifyContent: 'center' }}>
+        {!small && (
+          <Animated.View
+            style={[
+              {
+                position: 'absolute',
+                width: size + 28,
+                height: size + 28,
+                borderRadius: (size + 28) / 2,
+                backgroundColor: colors.peachSoft,
+              },
+              haloStyle,
+            ]}
+          />
+        )}
+        <Animated.View
+          style={[
+            styles.ring,
+            { width: size, height: size, borderRadius: size / 2, backgroundColor: bg },
+            ringStyle,
+          ]}
+        />
+        <PressableScale
           accessibilityLabel={state === 'idle' ? 'Microphone. Tap to talk to Pally' : LABEL[state]}
           accessibilityState={{ busy: state === 'thinking' }}
-          onPress={onPress}
           disabled={state === 'thinking'}
-          style={({ pressed }) => [
+          onPress={onPress}
+          scaleTo={0.94}
+          style={[
             styles.mic,
+            shadow.float,
             { width: size, height: size, borderRadius: size / 2, backgroundColor: bg },
             small && { borderWidth: 0 },
-            pressed && { opacity: 0.88 },
+            state === 'thinking' && { opacity: 0.7 },
           ]}>
-          {state === 'speaking' ? <SpeakerIcon color={glyph} scale={iconScale} /> : <MicIcon color={glyph} scale={iconScale} />}
-        </Pressable>
+          <Icon
+            name={state === 'speaking' ? 'volume-high' : state === 'thinking' ? 'hourglass' : 'mic'}
+            size={Math.round(size * 0.38)}
+            color={iconColor}
+          />
+        </PressableScale>
       </View>
       {!hideLabel && (
-        <Text style={[styles.label, compact && { fontSize: 20 }]} accessibilityLiveRegion="polite">
+        <Text style={[styles.label, compact && { fontSize: 18 }]} accessibilityLiveRegion="polite">
           {LABEL[state]}
         </Text>
       )}
@@ -87,32 +128,14 @@ export function MicButton({ state, onPress, compact, hideLabel, size: sizeProp }
   );
 }
 
-function MicIcon({ color, scale }: { color: string; scale: number }) {
-  return (
-    <View style={{ alignItems: 'center', transform: [{ scale }] }}>
-      <View style={{ width: 48, height: 80, borderRadius: 24, backgroundColor: color }} />
-      <View style={{ width: 80, height: 40, marginTop: -26, borderWidth: 8, borderTopWidth: 0, borderColor: color, borderBottomLeftRadius: 40, borderBottomRightRadius: 40 }} />
-      <View style={{ width: 8, height: 16, backgroundColor: color }} />
-      <View style={{ width: 48, height: 8, borderRadius: 4, backgroundColor: color }} />
-    </View>
-  );
-}
-
-/** Three sound bars: simple, high contrast, no icon font needed. */
-function SpeakerIcon({ color, scale }: { color: string; scale: number }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, transform: [{ scale }] }}>
-      {[40, 90, 60, 100, 50].map((h, i) => (
-        <View key={i} style={{ width: 12, height: h, borderRadius: 6, backgroundColor: color }} />
-      ))}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 8 },
   ring: { position: 'absolute' },
-  mic: { alignItems: 'center', justifyContent: 'center', borderWidth: 8, borderColor: colors.peachSoft, elevation: 8, shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 12 },
-  label: { fontSize: 26, fontWeight: '800', color: colors.teal, textAlign: 'center' },
+  mic: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 6,
+    borderColor: colors.peachSoft,
+  },
+  label: { fontSize: 22, fontWeight: '800', color: colors.teal, textAlign: 'center' },
 });
-

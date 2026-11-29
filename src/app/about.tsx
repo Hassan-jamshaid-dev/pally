@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { colors } from '@/constants/theme';
 import { AppText as Text } from '@/presentation/components/app-text';
 import { BigButton } from '@/presentation/components/big-button';
+import { Card } from '@/presentation/components/card';
+import { Icon } from '@/presentation/components/icon';
 import { Screen } from '@/presentation/components/screen';
 import { useTheme } from '@/presentation/use-theme';
 
@@ -24,37 +26,39 @@ export default function About() {
     <Screen title="About Pally" back>
       <View style={styles.hero}>
         <Image source={logo} style={styles.logo} contentFit="contain" accessibilityLabel="Pally logo: friendly robot with green P bandana" />
-        <View style={styles.word}>
-          <Text style={[styles.h, { color: c.tealDark }]} accessibilityRole="header">Hi, I'm Pally!</Text>
-          <View style={[styles.smile, { backgroundColor: c.yellow }]} />
-        </View>
-        <Text style={styles.sub}>Your patient, friendly phone helper — thumbs up and ready.</Text>
+        <Text style={[styles.h, { color: c.tealDark }]} accessibilityRole="header">
+          Hi, I'm Pally!
+        </Text>
+        <Text style={styles.sub}>Your patient, friendly phone helper — ready when you are.</Text>
       </View>
-      <View style={[styles.card, { backgroundColor: c.card }]}>
+      <Card>
         {POINTS.map((p) => (
           <View key={p} style={styles.row}>
-            <Text style={[styles.dot, { backgroundColor: c.sageDeep }]}>✓</Text>
+            <View style={[styles.dot, { backgroundColor: c.sageDeep }]}>
+              <Icon name="checkmark" size={16} color="#FFFFFF" />
+            </View>
             <Text style={styles.text}>{p}</Text>
           </View>
         ))}
-      </View>
+      </Card>
       <BigButton label="Privacy & settings" variant="secondary" onPress={() => router.push('/settings')} />
       <BigButton label="Your trusted people" variant="secondary" onPress={() => router.push('/trusted')} />
-      <Text style={[styles.foot, { color: c.teal }]}>♥ You're never alone with Pally.</Text>
+      <View style={styles.foot}>
+        <Icon name="heart" size={20} color={c.teal} />
+        <Text style={[styles.footText, { color: c.teal }]}>You're never alone with Pally.</Text>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 8 },
-  logo: { width: '100%', height: 160 },
-  word: { alignItems: 'center' },
-  h: { fontSize: 32, fontWeight: '900' },
-  smile: { height: 6, width: 72, borderRadius: 3, marginTop: 2 },
-  sub: { fontSize: 20, color: colors.text, textAlign: 'center' },
-  card: { borderRadius: 28, padding: 18, gap: 14, elevation: 3, shadowColor: '#000', shadowOpacity: 0.07, shadowRadius: 6 },
-  row: { flexDirection: 'row', gap: 12, alignItems: 'center' },
-  dot: { color: '#FFFFFF', width: 30, height: 30, borderRadius: 15, textAlign: 'center', fontWeight: '900', overflow: 'hidden', fontSize: 18 },
-  text: { flex: 1, fontSize: 19, lineHeight: 27, color: colors.text },
-  foot: { fontSize: 18, fontWeight: '800', textAlign: 'center', marginBottom: 60 },
+  hero: { alignItems: 'center', gap: 10 },
+  logo: { width: '100%', height: 150 },
+  h: { fontSize: 30, fontWeight: '900', letterSpacing: -0.3 },
+  sub: { fontSize: 18, color: colors.text, textAlign: 'center', lineHeight: 26 },
+  row: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  dot: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
+  text: { flex: 1, fontSize: 17, lineHeight: 25, color: colors.text },
+  foot: { alignItems: 'center', gap: 10, marginBottom: 48, marginTop: 8 },
+  footText: { fontSize: 17, fontWeight: '800', textAlign: 'center' },
 });

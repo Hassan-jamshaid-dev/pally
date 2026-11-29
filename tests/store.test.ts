@@ -19,11 +19,12 @@ const entry = (i: number, over: Partial<HistoryEntry> = {}): HistoryEntry => ({
 });
 
 describe('local storage', () => {
-  it('defaults and persists preferences (first launch flag)', async () => {
+  it('defaults and persists preferences (first launch flag + name)', async () => {
     const s = createStorage(memory());
     expect((await s.getPrefs()).onboarded).toBe(false);
-    await s.setPrefs({ onboarded: true });
-    expect(await s.getPrefs()).toEqual({ ...DEFAULT_PREFS, onboarded: true });
+    expect((await s.getPrefs()).userName).toBe('');
+    await s.setPrefs({ onboarded: true, userName: 'Pat' });
+    expect(await s.getPrefs()).toEqual({ ...DEFAULT_PREFS, onboarded: true, userName: 'Pat' });
   });
 
   it('keeps newest history first, caps it, and redacts secrets', async () => {

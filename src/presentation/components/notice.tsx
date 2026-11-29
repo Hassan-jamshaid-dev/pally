@@ -1,4 +1,6 @@
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { radius, shadow } from '@/constants/theme';
 import { AppText } from './app-text';
 import { useTheme } from '../use-theme';
 
@@ -15,15 +17,26 @@ export function Notice({ title, children, tone = 'info' }: { title?: string; chi
   };
   const t = tones[tone];
   return (
-    <View style={[styles.box, { backgroundColor: t.bg, borderColor: contrast ? '#000' : t.border }]} accessibilityLiveRegion="polite">
-      {title ? <AppText style={[styles.title, { color: c.tealDark }]} accessibilityRole="header">{title}</AppText> : null}
+    <Animated.View
+      entering={FadeIn.duration(220)}
+      style={[
+        styles.box,
+        shadow.soft,
+        { backgroundColor: t.bg, borderColor: contrast ? '#000' : t.border },
+      ]}
+      accessibilityLiveRegion="polite">
+      {title ? (
+        <AppText style={[styles.title, { color: c.tealDark }]} accessibilityRole="header">
+          {title}
+        </AppText>
+      ) : null}
       {typeof children === 'string' ? <AppText style={[styles.text, { color: c.text }]}>{children}</AppText> : children}
-    </View>
+    </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  box: { borderWidth: 2, borderRadius: 24, padding: 16, gap: 8 },
-  title: { fontSize: 22, fontWeight: '900' },
-  text: { fontSize: 19, lineHeight: 28 },
+  box: { borderWidth: 1.5, borderRadius: radius.lg, padding: 16, gap: 8 },
+  title: { fontSize: 20, fontWeight: '900' },
+  text: { fontSize: 18, lineHeight: 27 },
 });

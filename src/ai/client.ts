@@ -13,9 +13,11 @@ export class AiError extends Error {
 }
 
 const FRIENDLY: Record<AiErrorKind, string> = {
-  offline: "I can't reach the internet right now. Please check your Wi-Fi or mobile data, then try again.",
+  offline:
+    "Can't reach Pally's helper — is the computer running npm run dev? On a phone, set EXPO_PUBLIC_PALLY_API_URL to your computer's Wi‑Fi address (like http://192.168.1.10:8787).",
   timeout: 'That is taking longer than usual. Please try again in a moment.',
-  not_configured: "Pally's helper service is not set up yet. Ask whoever installed Pally to finish setup. You can still type or speak, but I can't answer yet.",
+  not_configured:
+    "Pally's helper service is not set up yet. Ask whoever installed Pally to add an OpenAI key on the computer, then restart npm run dev.",
   rate_limited: 'Lots of people are asking right now. Please wait a minute and try again.',
   bad_answer: "I couldn't put together a good answer. Please try asking in different words.",
   server: 'Something went wrong on my side. Please try again.',
@@ -23,21 +25,49 @@ const FRIENDLY: Record<AiErrorKind, string> = {
 export const friendlyAiError = (e: unknown): string =>
   e instanceof AiError ? FRIENDLY[e.kind] : FRIENDLY.server;
 
+function hostFromUri(uri?: string | null): string | null {
+  if (!uri) return null;
+  // "192.168.1.5:8081" or "exp://192.168.1.5:8081" or "http://..."
+  const cleaned = uri.replace(/^[a-z]+:\/\//i, '').split('/')[0];
+  const host = cleaned.split(':')[0]?.trim();
+  if (!host || host === 'localhost' || host === '127.0.0.1') return null;
+  return host;
+}
+
 /**
  * The proxy URL is public config, never a secret. The OpenAI key lives only on the server.
- * In dev, we guess the computer running Expo from the Metro host address.
+ * Resolution order: explicit env → Expo host (LAN) → Android emulator loopback → localhost.
  */
 export function getApiBaseUrl(): string {
-  const explicit = process.env.EXPO_PUBLIC_PALLY_API_URL;
+  const explicit = process.env.EXPO_PUBLIC_PALLY_API_URL?.trim();
   if (explicit) return explicit.replace(/\/$/, '');
-  const hostUri = Constants.expoConfig?.hostUri;
-  const host = hostUri?.split(':')[0];
-  if (host) return `http://${host}:8787`;
-  return Platform.OS === 'android' ? 'http://10.0.2.2:8787' : 'http://localhost:8787';
+
+  const expoConfig = Constants.expoConfig as { hostUri?: string } | null;
+  const legacy = Constants as unknown as {
+    manifest?: { debuggerHost?: string; hostUri?: string };
+    manifest2?: { extra?: { expoClient?: { hostUri?: string }; expoGo?: { debuggerHost?: string } } };
+  };
+
+  const candidates = [
+    expoConfig?.hostUri,
+    legacy.manifest2?.extra?.expoGo?.debuggerHost,
+    legacy.manifest2?.extra?.expoClient?.hostUri,
+    legacy.manifest?.debuggerHost,
+    legacy.manifest?.hostUri,
+    Constants.linkingUri,
+  ];
+
+  for (const c of candidates) {
+    const host = hostFromUri(c);
+    if (host) return `http://${host}:8787`;
+  }
+
+  if (Platform.OS === 'android') return 'http://10.0.2.2:8787';
+  return 'http://localhost:8787';
 }
 
 const TIMEOUT_MS = 30000;
-let inFlight: Promise<GuidanceResponse> | null = null;
+let inFlight: { key: string; promise: Promise<GuidanceResponse> } | null = null;
 
 export type AskOptions = Pick<GuidanceRequest, 'mode' | 'activeTask' | 'clarification'>;
 
@@ -45,13 +75,15 @@ export function newRequestId(): string {
   return `req_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 }
 
-/** Ask the proxy. Duplicate in-flight calls share one request. */
+/** Ask the proxy. Identical in-flight calls for the same utterance share one request. */
 export function askPally(utterance: string, opts: AskOptions = { mode: 'new_task' }): Promise<GuidanceResponse> {
-  if (inFlight) return inFlight;
-  inFlight = doAsk(utterance, opts).finally(() => {
-    inFlight = null;
+  const key = `${opts.mode}|${utterance}|${opts.clarification?.reason ?? ''}|${opts.activeTask?.currentStepId ?? ''}`;
+  if (inFlight?.key === key) return inFlight.promise;
+  const promise = doAsk(utterance, opts).finally(() => {
+    if (inFlight?.promise === promise) inFlight = null;
   });
-  return inFlight;
+  inFlight = { key, promise };
+  return promise;
 }
 
 async function doAsk(utterance: string, opts: AskOptions): Promise<GuidanceResponse> {
@@ -67,11 +99,12 @@ async function doAsk(utterance: string, opts: AskOptions): Promise<GuidanceRespo
     clarification: opts.clarification ?? null,
   };
 
+  const base = getApiBaseUrl();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   let res: Response;
   try {
-    res = await fetch(`${getApiBaseUrl()}/api/guidance`, {
+    res = await fetch(`${base}/api/guidance`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
@@ -96,4 +129,21 @@ async function doAsk(utterance: string, opts: AskOptions): Promise<GuidanceRespo
   const parsed = parseGuidance(json, requestId);
   if (!parsed.ok) throw new AiError('bad_answer', parsed.error);
   return parsed.value;
+}
+
+/** Lightweight reachability check for Settings / Ask error UI. */
+export async function pingHelper(timeoutMs = 4000): Promise<{ ok: boolean; configured?: boolean; base: string }> {
+  const base = getApiBaseUrl();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${base}/health`, { signal: controller.signal });
+    if (!res.ok) return { ok: false, base };
+    const data = (await res.json()) as { configured?: boolean };
+    return { ok: true, configured: Boolean(data.configured), base };
+  } catch {
+    return { ok: false, base };
+  } finally {
+    clearTimeout(timer);
+  }
 }

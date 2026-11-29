@@ -12,14 +12,25 @@ export interface KeyValueStore {
 export type SpeechPace = 'slow' | 'normal';
 export type Preferences = {
   onboarded: boolean;
-  voiceEnabled: boolean; // read steps aloud
+  /** First name used in Home greeting. Empty until onboarding. */
+  userName: string;
+  voiceEnabled: boolean;
   pace: SpeechPace;
   textSize: 'standard' | 'large' | 'xl';
   highContrast: boolean;
   buttonSize: 'standard' | 'larger';
   trusted: { id: string; name: string; phone: string; relation: string }[];
 };
-export const DEFAULT_PREFS: Preferences = { onboarded: false, voiceEnabled: true, pace: 'slow', textSize: 'standard', highContrast: false, buttonSize: 'standard', trusted: [] };
+export const DEFAULT_PREFS: Preferences = {
+  onboarded: false,
+  userName: '',
+  voiceEnabled: true,
+  pace: 'slow',
+  textSize: 'standard',
+  highContrast: false,
+  buttonSize: 'standard',
+  trusted: [],
+};
 
 export type HistoryEntry = {
   id: string;
@@ -43,7 +54,7 @@ export function createStorage(kv: KeyValueStore) {
       const raw = await kv.getItem(key);
       return raw ? (JSON.parse(raw) as T) : null;
     } catch {
-      return null; // corrupt or unavailable storage must never crash the app
+      return null;
     }
   }
   async function writeJson(key: string, value: unknown): Promise<boolean> {
@@ -103,4 +114,3 @@ export function createStorage(kv: KeyValueStore) {
     },
   };
 }
-
