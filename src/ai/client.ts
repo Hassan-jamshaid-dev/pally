@@ -14,7 +14,7 @@ export class AiError extends Error {
 }
 
 /** Public helper URL used when Settings has no override and EXPO_PUBLIC_PALLY_API_URL is unset. */
-export const DEFAULT_HELPER_API_URL = 'https://associations-maria-distant-called.trycloudflare.com';
+export const DEFAULT_HELPER_API_URL = 'https://tea-crowd-indie-measurement.trycloudflare.com';
 
 const FRIENDLY: Record<AiErrorKind, string> = {
   offline:
