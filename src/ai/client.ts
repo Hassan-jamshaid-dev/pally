@@ -13,9 +13,12 @@ export class AiError extends Error {
   }
 }
 
+/** Public helper URL used when Settings has no override and EXPO_PUBLIC_PALLY_API_URL is unset. */
+export const DEFAULT_HELPER_API_URL = 'https://associations-maria-distant-called.trycloudflare.com';
+
 const FRIENDLY: Record<AiErrorKind, string> = {
   offline:
-    "Can't reach Pally's helper — is the computer running npm run dev? On a phone, open Settings and enter your computer's Wi‑Fi address (like http://192.168.1.10:8787).",
+    "Can't reach Pally's helper — open Settings and paste the helper address (https://…trycloudflare.com), or reinstall the latest APK. The computer must stay on with the helper running.",
   timeout: 'That is taking longer than usual. Please try again in a moment.',
   not_configured:
     "Pally's helper service is not set up yet. Ask whoever installed Pally to add an OpenAI key on the computer, then restart npm run dev.",
@@ -74,7 +77,7 @@ function hostFromUri(uri?: string | null): string | null {
 
 /**
  * The proxy URL is public config, never a secret. The OpenAI key lives only on the server.
- * Resolution order: Settings (AsyncStorage) → explicit env → Expo host (LAN) → Android emulator → localhost.
+ * Resolution order: Settings → EXPO_PUBLIC env → Expo host (LAN) → baked public tunnel → Android emulator → localhost.
  */
 export function getApiBaseUrl(): string {
   if (savedHelperUrl) return savedHelperUrl;
@@ -101,6 +104,9 @@ export function getApiBaseUrl(): string {
     const host = hostFromUri(c);
     if (host) return `http://${host}:8787`;
   }
+
+  // Release APKs have no Metro host — use the public tunnel so phones work off LAN.
+  if (DEFAULT_HELPER_API_URL) return DEFAULT_HELPER_API_URL.replace(/\/$/, '');
 
   if (Platform.OS === 'android') return 'http://10.0.2.2:8787';
   return 'http://localhost:8787';

@@ -254,7 +254,8 @@ export default function Settings() {
           Helper connection
         </Text>
         <Text style={styles.small}>
-          Your phone needs the computer’s helper address so Pally can answer. Ask whoever set up Pally for it — it looks like http://192.168.1.10:8787.
+          Your phone needs the helper address so Pally can answer. Paste this if Ask says it can’t connect:{' '}
+          https://associations-maria-distant-called.trycloudflare.com
         </Text>
         <View style={styles.statusRow}>
           <Icon
@@ -279,7 +280,7 @@ export default function Settings() {
             setHelperUrl(t);
             setHelperSavedNote(null);
           }}
-          placeholder="http://192.168.1.10:8787"
+          placeholder="https://associations-maria-distant-called.trycloudflare.com"
           placeholderTextColor={colors.muted}
           autoCapitalize="none"
           autoCorrect={false}

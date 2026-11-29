@@ -12,6 +12,10 @@ out/
 .env.*
 !.env.example
 
+# local tunnel binaries
+/tools/
+/bin/
+
 # build / cache
 dist/
 build/
