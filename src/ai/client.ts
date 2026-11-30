@@ -14,14 +14,14 @@ export class AiError extends Error {
 }
 
 /** Public helper URL used when Settings has no override and EXPO_PUBLIC_PALLY_API_URL is unset. */
-export const DEFAULT_HELPER_API_URL = 'https://instructor-orchestra-yes-finger.trycloudflare.com';
+export const DEFAULT_HELPER_API_URL = 'https://pally-helper.vercel.app';
 
 const FRIENDLY: Record<AiErrorKind, string> = {
   offline:
-    "Can't reach Pally's helper — open Settings and paste the helper address (https://…trycloudflare.com), or reinstall the latest APK. The computer must stay on with the helper running.",
+    "Can't reach Pally's helper — open Settings and paste https://pally-helper.vercel.app then tap Test connection. Or install the latest APK.",
   timeout: 'That is taking longer than usual. Please try again in a moment.',
   not_configured:
-    "Pally's helper service is not set up yet. Ask whoever installed Pally to add an OpenAI key on the computer, then restart npm run dev.",
+    "Pally's helper service is not set up yet. Ask whoever installed Pally to add the OpenAI key on the helper server.",
   rate_limited: 'Lots of people are asking right now. Please wait a minute and try again.',
   bad_answer: "I couldn't put together a good answer. Please try asking in different words.",
   server: 'Something went wrong on my side. Please try again.',
