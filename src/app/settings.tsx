@@ -255,7 +255,7 @@ export default function Settings() {
         </Text>
         <Text style={styles.small}>
           Your phone needs the helper address so Pally can answer. Paste this if Ask says it can’t connect:{' '}
-          https://tea-crowd-indie-measurement.trycloudflare.com
+          https://vision-attachments-bennett-honey.trycloudflare.com
         </Text>
         <View style={styles.statusRow}>
           <Icon
@@ -280,7 +280,7 @@ export default function Settings() {
             setHelperUrl(t);
             setHelperSavedNote(null);
           }}
-          placeholder="https://tea-crowd-indie-measurement.trycloudflare.com"
+          placeholder="https://vision-attachments-bennett-honey.trycloudflare.com"
           placeholderTextColor={colors.muted}
           autoCapitalize="none"
           autoCorrect={false}
